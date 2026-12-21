@@ -1,0 +1,79 @@
+# Checks which AXe version can tap on the iOS Simulator. No agent, no model, free.
+# It opens the app a previous run built, and only taps: it types nothing and submits nothing.
+#   gh workflow run axe-check.yml -f run_id=<run with an app-ios artifact> -f app_id=<bundle id>
+name: AXe check
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: A run that built the iOS app (its app-ios artifact is kept 3 days)
+        required: true
+      app_id:
+        description: iOS bundle id
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  taps:
+    runs-on: macos-15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        axe: ["2.3.0", "2.2.0", "1.8.0"]
+    env:
+      APP_ID: ${{ inputs.app_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: app-ios, run-id: "${{ inputs.run_id }}", github-token: "${{ github.token }}" }
+      - name: Decrypt .app
+        env: { ARTIFACT_PASSPHRASE: "${{ secrets.ARTIFACT_PASSPHRASE }}" }
+        run: |
+          openssl enc -d -aes-256-cbc -pbkdf2 -in app-ios.tgz.enc -out app-ios.tgz -pass env:ARTIFACT_PASSPHRASE
+          mkdir -p app && tar xzf app-ios.tgz -C app
+      - name: Same Xcode as the testers
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+      - name: AXe
+        env: { V: "${{ matrix.axe }}" }
+        run: |
+          mkdir axe-bin
+          curl -fsSL "https://github.com/cameroncooke/AXe/releases/download/v$V/AXe-macOS-v$V-universal.tar.gz" | tar xz -C axe-bin
+          BIN=$(find "$PWD/axe-bin" -type f -name axe -perm -u+x | head -1)
+          dirname "$BIN" >> "$GITHUB_PATH"
+          "$BIN" --version
+      - name: Simulator
+        run: |
+          python3 scripts/ios/create_sim.py "iPhone SE (3rd generation)" 18 | tee -a "$GITHUB_ENV" > "$RUNNER_TEMP/sim.env"
+          UDID=$(grep '^UDID=' "$RUNNER_TEMP/sim.env" | cut -d= -f2)
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b >/dev/null
+          xcrun simctl install "$UDID" "$(find app -maxdepth 1 -name '*.app' | head -1)"
+      - name: Taps
+        run: |
+          OK=0; NO=0
+          try() {  # a refused input is tried again after 5 and 20 seconds
+            for wait in 0 5 20; do
+              sleep $wait
+              if OUT=$(axe "$@" --udid "$UDID" 2>&1); then OK=$((OK+1)); echo "ok      (after ${wait}s) $1"; return; fi
+              NO=$((NO+1)); echo "REFUSED (after ${wait}s) $1: $(printf '%s' "$OUT" | tail -2 | tr '\n' ' ' | cut -c1-200)"
+            done
+          }
+          for round in 1 2 3; do
+            echo "round $round"
+            xcrun simctl terminate "$UDID" "$APP_ID" >/dev/null 2>&1 || true
+            xcrun simctl launch "$UDID" "$APP_ID" >/dev/null; sleep 6
+            try tap -x 187 -y 591                       # opens the sign-up form
+            sleep 2
+            try tap -x 187 -y 246                       # first field, nothing is typed
+            sleep 1
+            try swipe --start-x 187 --start-y 330 --end-x 187 --end-y 180 --duration 0.5
+            sleep 1
+            try gesture swipe-from-left-edge --screen-width 375 --screen-height 667
+          done
+          echo "AXe ${{ matrix.axe }}: $OK accepted, $NO refused" | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | cut -d- -f1 | sort | uniq -c | head

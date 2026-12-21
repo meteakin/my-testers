@@ -425,7 +425,11 @@ jobs:
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
       - name: Tools (AXe, Pillow, Claude Code)
         run: |
-          brew install -q cameroncooke/axe/axe
+          # AXe pinned to 2.2.0: 2.3.0 refuses most taps on iOS 18 simulators
+          # ("The input was refused. No input was sent."; checked with axe-check.yml)
+          mkdir -p "$RUNNER_TEMP/axe"
+          curl -fsSL https://github.com/cameroncooke/AXe/releases/download/v2.2.0/AXe-macOS-v2.2.0-universal.tar.gz | tar xz -C "$RUNNER_TEMP/axe"
+          dirname "$(find "$RUNNER_TEMP/axe" -type f -name axe -perm -u+x | head -1)" >> "$GITHUB_PATH"
           python3 -m pip install -q --break-system-packages pillow
           npm install -g --silent @anthropic-ai/claude-code
       - name: Codex CLI (model codex:<model>)

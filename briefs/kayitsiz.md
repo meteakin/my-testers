@@ -1,0 +1,36 @@
+# Brief: signed-out screens only (live server, no account)
+
+Read AGENT_BRIEF.md first: its tools, rules and final report all apply, except where this
+file says otherwise. This file wins, also over your persona's goal.
+
+The app talks to its live server, used by real people. You must leave no data there.
+
+## Never do this
+- Never submit the last step of the sign-up form. Stop at the page with the consents and
+  the final button: look at it, take a screenshot, do not press the button that creates the
+  account.
+- Never sign in, and never use Google or Apple sign-in. Look at those buttons only.
+- Never send a password reset, a verification code, a contact message or any other form
+  that would send an e-mail or store something.
+- If you find yourself inside an account or in a signed-in area, stop, write it down as a
+  blocker finding, and go to the report.
+- Use only invented names. For the e-mail use `success+<persona>@simulator.amazonses.com`.
+  For the username use `test` followed by your persona id and a number.
+
+The rule of AGENT_BRIEF.md about trying until you get through does not apply to the actions
+above. Not creating an account is the expected end of this test, not a finding.
+
+## Your goal, as your persona
+1. The first screen: is it clear what the app is for? Is every text readable and complete?
+2. Sign-up: go through each page up to the last one, without submitting it. Try empty
+   fields, a wrong e-mail, a weak password, Turkish characters, emoji and very long text.
+   Go back with the button and with the Android back key: is what you typed kept?
+3. Sign-in: open the page, check the fields and the layout with the keyboard open. Do not
+   submit it.
+4. Forgotten password: open the page and go back. Do not submit it.
+5. Every link that opens without an account (terms, privacy, help).
+6. Leave the app and come back in the middle of sign-up.
+
+The app is in Turkish. Report wording that is unclear, wrong or left in English, and quote
+the exact text. Write the titles of the issues and the report in Turkish; keep the severity
+words in English.

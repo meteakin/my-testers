@@ -1,0 +1,25 @@
+# Brief: the main button of sign-up, one more look (live server, no account)
+
+Read AGENT_BRIEF.md, then briefs/kayitsiz.md. Every "Never do this" of kayitsiz.md applies:
+the server is live. Never press the final button that creates the account, never send a
+sign-in or password form, never use Google or Apple. ONLY these checks, nothing else.
+Budget: about 70 actions. Several steps may go in one command.
+
+- X1 Cold starts, Android. anna and ravi: 10 rounds. mehmet and grace: 2 rounds.
+  Odd rounds start with `adb shell pm clear <package>`, even rounds with
+  `adb shell am force-stop <package>`. Then open the app, "E-postayla hesap oluştur", and wait 2
+  seconds. On page 1, BEFORE any scrolling, take the screenshot and the element list. Write for
+  each round: is "Devam et" whole and above the phone's own bar? The bounds of "Devam et", and
+  the bottom end of the inner scrolling area (the number changes when the button moves with the
+  page). Also the line of `adb shell dumpsys window displays` that has `cur=` and `app=`.
+- X2 In rounds 1, 2, 5 and 6 (all rounds, if you have only 2): fill page 1 with made-up valid
+  data, go to page 2, write the same things on arrival, then back to page 1, the same again.
+- X3 One time: up to page 3 and its last button, without pressing it. Is it reachable, whole?
+- X4 iPhone: open the app from closed 3 times (`gesture.sh relaunch`). Each time page 1: is the main
+  button fixed, or does it move with the page? Can you reach all of it? Once, go through pages 1,
+  2, 3 to the last button and back to 1. With everything empty, press "Devam et" on page 1: can
+  you read what is missing? Type `gyulpj` in the e-mail: is it whole while the cursor is there?
+
+Report: start report.md with a table for the rounds: `Tur | Açılış (temiz / zorla kapatma) | Sayfa |
+Devam et tam mı | Devam et sınırları | Kaydırma alanının alt ucu | cur / app | Ekran`. Then one row
+per other check with TAMAM / SORUN / DENENEMEDİ. Turkish, severity words in English.

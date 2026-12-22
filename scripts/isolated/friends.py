@@ -3,7 +3,7 @@
   friends.py live <inbox> <username>  the same two users, then keeps them alive: one asks <username> to be
                                       friends, both accept requests and answer messages
 Prints step names and HTTP codes only: the log of a public repo is public."""
-import json, re, secrets, sys, time, urllib.error, urllib.request
+import json, os, re, secrets, sys, time, urllib.error, urllib.request
 
 BASE = "http://127.0.0.1:3000"
 MODE, INBOX = sys.argv[1], sys.argv[2]
@@ -50,6 +50,8 @@ def code_for(email):
 def sign_up(name, first, ip):
     email, password = f"{name}@example.com", secrets.token_urlsafe(12)
     body = {"email": email, "nickname": name, "password": password, "firstName": first, "preferredName": first, "consents": []}
+    if os.environ.get("LEGAL_VERSION"):   # the text version the user was shown: without it the server asks for consent again
+        body["legalVersion"] = os.environ["LEGAL_VERSION"]
     code, data = call("POST", "/api/user/register", body, ip=ip)
     if code == 400 and data.get("missingConsents"):   # the server names the consents it requires
         body["consents"] = data["missingConsents"]
@@ -65,8 +67,14 @@ def sign_up(name, first, ip):
 
 users = [sign_up("denizarkadas", "Deniz", "10.9.0.1"), sign_up("elifarkadas", "Elif", "10.9.0.2")]
 if MODE == "check":
-    for path in ("/api/user/session", "/api/user/friend-requests", "/api/user/notifications", "/api/app/version"):
-        print(f"{path}: HTTP {call('GET', path, token=users[0]['token'])[0]}")
+    a, b = users
+    for path in ("/api/user/session", "/api/user/friend-requests", "/api/user/notifications"):
+        need(path, call("GET", path, token=a["token"])[0])
+    need("friend request", call("POST", "/api/user/friend-requests", {"toUsername": b["name"]}, a["token"])[0])
+    code, data = call("GET", "/api/user/friend-requests", token=b["token"])
+    need("friend request received", code, bool(data.get("received")))
+    need("accept", call("POST", f"/api/user/friend-requests/{data['received'][0]['id']}/respond", {"action": "accept"}, b["token"])[0])
+    need("message", call("POST", "/api/user/messages", {"toUsername": a["name"], "body": "Selam"}, b["token"])[0])
     sys.exit(0)
 
 target, asked, greeted = sys.argv[3], False, set()

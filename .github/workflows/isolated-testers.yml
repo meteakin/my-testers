@@ -56,6 +56,7 @@ jobs:
       - name: Start it and check sign-up, e-mail code and sign-in
         run: |
           bash scripts/isolated/start_server.sh server results
+          LEGAL_VERSION=$(sed -n 's/^export const LEGAL_VERSION = "\([0-9.]*\)".*/\1/p' server/src/lib/legal/version.ts 2>/dev/null || true); export LEGAL_VERSION
           python3 scripts/isolated/friends.py check results/mail/inbox.txt
       - name: Encrypt the server
         if: inputs.agent
@@ -171,6 +172,7 @@ jobs:
         env: { PERSONA: "${{ matrix.persona }}" }
         run: |
           bash scripts/isolated/start_server.sh "$RUNNER_TEMP/server" "results/$PERSONA"
+          LEGAL_VERSION=$(sed -n 's/^export const LEGAL_VERSION = "\([0-9.]*\)".*/\1/p' "$RUNNER_TEMP/server"/src/lib/legal/version.ts 2>/dev/null || true); export LEGAL_VERSION
           nohup setsid python3 scripts/isolated/friends.py live "results/$PERSONA/mail/inbox.txt" "test${PERSONA}1" > "$RUNNER_TEMP/friends.log" 2>&1 &
           sleep 25; cat "$RUNNER_TEMP/friends.log"; ! grep -q FAIL "$RUNNER_TEMP/friends.log"
       - name: Device profile (fallback to pixel_6)

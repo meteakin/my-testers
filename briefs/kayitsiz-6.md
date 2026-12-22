@@ -12,6 +12,10 @@ Budget: about 70 actions. Several steps may go in one command.
   each round: is "Devam et" whole and above the phone's own bar? The bounds of "Devam et", and
   the bottom end of the inner scrolling area (the number changes when the button moves with the
   page). Also the line of `adb shell dumpsys window displays` that has `cur=` and `app=`.
+  After each round, before the next: is the app still in front? If it closed by itself, save the
+  crash at once: `adb logcat -b crash -d > results/<persona>/crash-<round>.txt` and
+  `adb logcat -d -t 400 > results/<persona>/log-<round>.txt`. At the end run the first command once
+  more, even if you saw nothing, and write how many starts there were and how many closed.
 - X2 In rounds 1, 2, 5 and 6 (all rounds, if you have only 2): fill page 1 with made-up valid
   data, go to page 2, write the same things on arrival, then back to page 1, the same again.
 - X3 One time: up to page 3 and its last button, without pressing it. Is it reachable, whole?

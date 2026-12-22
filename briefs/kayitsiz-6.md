@@ -23,6 +23,11 @@ Budget: about 80 actions. Several steps may go in one command.
   An empty pid is a start that closed by itself. After each 5, whatever happened, save
   `adb logcat -b crash -d > results/<persona>/crash-$N.txt` and
   `adb logcat -d | grep -iE "GWP-ASan|libhermes|Fatal signal|FATAL EXCEPTION|has died" > results/<persona>/native-$N.txt`.
+  If a pid is empty, or a crash file is more than a header, ALSO save, whole and uncut, before any
+  screenshot (the screenshot tool clears the log): `adb logcat -b all -d > results/<persona>/full-$N.txt`
+  and `adb shell dumpsys dropbox --print SYSTEM_TOMBSTONE > results/<persona>/tombstone-$N.txt`. Do
+  the same for a crash in any other check. GWP-ASan in a list of memory regions says nothing by
+  itself: copy the "signal", "Abort message", "Cause" and first 10 "backtrace" lines to the report.
   Write: starts that closed / starts, and whether a GWP-ASan line is there even without a
   crash. In the end turn the network on: `adb shell "svc wifi enable; svc data enable"`.
 - X2 In rounds 1, 2, 5 and 6 (all rounds, if you have only 2): fill page 1 with made-up valid

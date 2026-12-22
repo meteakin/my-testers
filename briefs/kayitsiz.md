@@ -34,3 +34,6 @@ above. Not creating an account is the expected end of this test, not a finding.
 The app is in Turkish. Report wording that is unclear, wrong or left in English, and quote
 the exact text. Write the titles of the issues and the report in Turkish; keep the severity
 words in English.
+
+Links look lower than 44 pt or 48 dp, but their touch area is larger than the text and the tool
+measures only the text: do not report the size of links.

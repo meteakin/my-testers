@@ -49,6 +49,10 @@ E. Moving between screens
 Decided by the team, do not report: light theme only, Turkish only, portrait only on
 tablets, the language of the Apple button, the title and wording of the legal web pages.
 
+On a phone with high contrast text on, Android itself draws text black or white with an
+outline: do not report dark placeholders or outlined letters there. Do report cut-off,
+overlapping or overflowing text. A name may have up to 100 characters.
+
 Report: start report.md with a table, one row per check: `Kontrol | TAMAM / SORUN /
 DENENEMEDİ | Ekran | Ne gördüm`. Use DENENEMEDİ when you could not really check it (for
 example: no keyboard on screen, or the typing tool removed the Turkish letters), and say why.

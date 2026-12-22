@@ -36,6 +36,10 @@ push notifications, map and place search, Google and Apple sign-in, and web page
 awenova.app. Do not report that they fail. DO report how the app says it: a spinner that
 never stops, no message, a raw error or a lost text is a finding.
 
+On a phone with high contrast text on, Android itself draws text black or white with an
+outline: do not report dark placeholders or outlined letters there. Do report cut-off,
+overlapping or overflowing text. A name may have up to 100 characters.
+
 The app is in Turkish. Report wording that is unclear, wrong or left in English, and quote
 the exact text. Write the titles of the issues and the report in Turkish; keep the severity
 words in English. List at the end what you did not reach.

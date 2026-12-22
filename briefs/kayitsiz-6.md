@@ -3,7 +3,7 @@
 Read AGENT_BRIEF.md, then briefs/kayitsiz.md. Every "Never do this" of kayitsiz.md applies:
 the server is live. Never press the final button that creates the account, never send a
 sign-in or password form, never use Google or Apple. ONLY these checks, nothing else.
-Budget: about 70 actions. Several steps may go in one command.
+Budget: about 80 actions. Several steps may go in one command.
 
 - X1 Cold starts, Android. anna and ravi: 10 rounds. mehmet and grace: 2 rounds.
   Odd rounds start with `adb shell pm clear <package>`, even rounds with
@@ -16,6 +16,15 @@ Budget: about 70 actions. Several steps may go in one command.
   crash at once: `adb logcat -b crash -d > results/<persona>/crash-<round>.txt` and
   `adb logcat -d -t 400 > results/<persona>/log-<round>.txt`. At the end run the first command once
   more, even if you saw nothing, and write how many starts there were and how many closed.
+- X0 Android, do this FIRST: starts without network, 20 times (mehmet, grace, anna and ravi). Turn it
+  off with `adb shell "svc wifi disable; svc data disable"`, clear the old log with
+  `adb logcat -b all -c`, then run this 4 times, with N=1, 6, 11, 16 (5 starts each):
+  `for i in $(seq $N $((N+4))); do adb shell am force-stop <package>; adb shell monkey -p <package> -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 8; echo "$i pid=$(adb shell pidof <package>)" >> results/<persona>/starts.txt; done`
+  An empty pid is a start that closed by itself. After each 5, whatever happened, save
+  `adb logcat -b crash -d > results/<persona>/crash-$N.txt` and
+  `adb logcat -d | grep -iE "GWP-ASan|libhermes|Fatal signal|FATAL EXCEPTION|has died" > results/<persona>/native-$N.txt`.
+  Write: starts that closed / starts, and whether a GWP-ASan line is there even without a
+  crash. In the end turn the network on: `adb shell "svc wifi enable; svc data enable"`.
 - X2 In rounds 1, 2, 5 and 6 (all rounds, if you have only 2): fill page 1 with made-up valid
   data, go to page 2, write the same things on arrival, then back to page 1, the same again.
 - X3 One time: up to page 3 and its last button, without pressing it. Is it reachable, whole?

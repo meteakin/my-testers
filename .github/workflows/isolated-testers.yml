@@ -1,0 +1,219 @@
+# Signed-in tests of an app with its own server, never the live one (Android).
+# The server runs on the same machine as the emulator, with an empty database, no live key
+# and a fake mail provider, and disappears with the machine. The live hosts are blocked, and
+# the run stops if the app was built with another server address.
+#   agent=false: build and check the server only, no model used.
+name: Isolated testers
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_repo: { description: owner/name of the app repo, required: true }
+      app_ref: { description: Branch or SHA of the app repo, default: testers }
+      server_repo: { description: owner/name of the server repo, required: true }
+      server_ref: { description: Branch or SHA of the server repo (empty = default branch), default: "" }
+      app_id: { description: Android package, required: true }
+      personas: { description: "Android personas, comma-separated", default: mehmet }
+      brief: { description: Agent brief file, default: briefs/girisli.md }
+      model: { description: Claude model, default: sonnet }
+      agent: { description: "Build the app and run the testers (false = check the server only)", type: boolean, default: false }
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { android: "${{ steps.m.outputs.android }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: m
+        env: { PERSONAS: "${{ inputs.personas }}", PLATFORM: android }
+        run: python3 scripts/matrix.py >> "$GITHUB_OUTPUT"
+
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.server_repo }}
+          ref: ${{ inputs.server_ref }}
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          path: server
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Build the server (log kept private)
+        run: |
+          mkdir -p results; cd server; sudo systemctl start postgresql
+          export DATABASE_URL="postgresql://tester:tester@127.0.0.1:5432/awenova_test" NEXT_PUBLIC_APP_URL="http://10.0.2.2:3000" NEXT_TELEMETRY_DISABLED=1 SESSION_SECRET=build-only
+          { npm ci && npx next build; } > ../results/server-build.log 2>&1 || { echo "::error::server build failed: see the encrypted log"; exit 1; }
+          rm -rf .next/cache; echo "Server built"
+      - name: Start it and check sign-up, e-mail code and sign-in
+        run: |
+          bash scripts/isolated/start_server.sh server results
+          python3 scripts/isolated/friends.py check results/mail/inbox.txt
+      - name: Encrypt the server
+        if: inputs.agent
+        env: { ARTIFACT_PASSPHRASE: "${{ secrets.ARTIFACT_PASSPHRASE }}" }
+        run: |
+          mkdir -p out
+          tar cf - --exclude=.git server | zstd -q -T0 | openssl enc -aes-256-cbc -pbkdf2 -salt -out out/server.tar.zst.enc -pass env:ARTIFACT_PASSPHRASE
+          du -h out/server.tar.zst.enc | cut -f1
+      - uses: actions/upload-artifact@v4
+        if: inputs.agent
+        with: { name: server, path: out/, retention-days: 1, compression-level: 0 }
+      - name: Restore the workflow's own scripts
+        if: always()
+        run: git checkout -- scripts results_public.pem
+      - name: Encrypt logs
+        if: always()
+        run: bash scripts/encrypt_results.sh server-log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: results-server-log, path: results.enc/, retention-days: 7 }
+
+  app:
+    if: inputs.agent
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.app_repo }}
+          ref: ${{ inputs.app_ref }}
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          path: src
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: false }
+      - run: python3 scripts/isolated/point_app.py src
+      - name: Build APK (log kept private)
+        env:
+          BUILD_ARGS: '"-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1536m" -x lintVitalRelease'
+        run: bash scripts/build/android.sh src expo
+      - name: The APK must point at the isolated server
+        run: |
+          unzip -p app.apk assets/app.config > "$RUNNER_TEMP/app.config"
+          python3 -I - "$RUNNER_TEMP/app.config" <<'PY'
+          import json, sys
+          c = json.load(open(sys.argv[1], encoding="utf-8"))
+          ok = c.get("extra", {}).get("apiUrl") == "http://10.0.2.2:3000" and c.get("updates", {}).get("enabled") is False
+          print("APK points at the isolated server" if ok else "::error::the APK does not point at the isolated server")
+          sys.exit(not ok)
+          PY
+      - name: Encrypt APK
+        env: { ARTIFACT_PASSPHRASE: "${{ secrets.ARTIFACT_PASSPHRASE }}" }
+        run: mkdir -p out && openssl enc -aes-256-cbc -pbkdf2 -salt -in app.apk -out out/app.apk.enc -pass env:ARTIFACT_PASSPHRASE
+      - uses: actions/upload-artifact@v4
+        with: { name: app, path: out/, retention-days: 3 }
+      - name: Restore the workflow's own scripts
+        if: always()
+        run: git checkout -- scripts results_public.pem
+      - name: Encrypt build log
+        if: always()
+        run: bash scripts/encrypt_results.sh build-log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: build-log, path: results.enc/, retention-days: 7 }
+
+  tester:
+    needs: [plan, server, app]
+    if: inputs.agent
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.android) }}
+    env:
+      BLOCK_HOSTS: "awenova.app www.awenova.app admin.awenova.app u.expo.dev exp.host app.posthog.com eu.i.posthog.com us.i.posthog.com graph.facebook.com"
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "{app,server}", merge-multiple: true, path: "${{ runner.temp }}/in" }
+      - name: Decrypt the app and the server
+        env: { ARTIFACT_PASSPHRASE: "${{ secrets.ARTIFACT_PASSPHRASE }}" }
+        run: |
+          IN="$RUNNER_TEMP/in"
+          openssl enc -d -aes-256-cbc -pbkdf2 -in "$IN/app.apk.enc" -out app.apk -pass env:ARTIFACT_PASSPHRASE
+          openssl enc -d -aes-256-cbc -pbkdf2 -in "$IN/server.tar.zst.enc" -pass env:ARTIFACT_PASSPHRASE | zstd -dq | tar xf - -C "$RUNNER_TEMP"
+          rm -rf "$IN"
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: pip install -q pillow && npm install -g --silent @anthropic-ai/claude-code
+      # As in agent-testers.yml, plus /etc/hosts: the server on this machine cannot reach the live hosts either
+      - name: Block the live server, updates and analytics
+        run: |
+          sudo apt-get install -y -qq dnsmasq dnsutils >/dev/null 2>&1 || { sudo apt-get update -qq && sudo apt-get install -y -qq dnsmasq dnsutils >/dev/null; }
+          { printf 'listen-address=127.0.0.1\nbind-interfaces\nno-resolv\nserver=8.8.8.8\nserver=1.1.1.1\n'
+            for h in $BLOCK_HOSTS; do printf 'address=/%s/0.0.0.0\naddress=/%s/::\n' "$h" "$h"; done; } | sudo tee /etc/dnsmasq.d/block.conf >/dev/null
+          sudo systemctl restart dnsmasq
+          for h in $BLOCK_HOSTS; do
+            echo "0.0.0.0 $h" | sudo tee -a /etc/hosts >/dev/null
+            for ip in $(dig +short A "$h" @8.8.8.8 | grep -E '^[0-9.]+$'); do sudo iptables -I OUTPUT -d "$ip" -j REJECT; done
+          done
+          if curl -s -o /dev/null --max-time 10 https://awenova.app; then echo "::error::the live server is reachable"; exit 1; fi
+          echo "Live server unreachable from this machine"
+      - name: Start the server and the test friends
+        env: { PERSONA: "${{ matrix.persona }}" }
+        run: |
+          bash scripts/isolated/start_server.sh "$RUNNER_TEMP/server" "results/$PERSONA"
+          nohup setsid python3 scripts/isolated/friends.py live "results/$PERSONA/mail/inbox.txt" "test${PERSONA}1" > "$RUNNER_TEMP/friends.log" 2>&1 &
+          sleep 25; cat "$RUNNER_TEMP/friends.log"; ! grep -q FAIL "$RUNNER_TEMP/friends.log"
+      - name: Device profile (fallback to pixel_6)
+        id: profile
+        env: { WANTED: "${{ matrix.profile }}" }
+        run: |
+          if "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" list device -c 2>/dev/null | grep -qx "$WANTED"; then echo "profile=$WANTED" >> "$GITHUB_OUTPUT"
+          else echo "profile=pixel_6" >> "$GITHUB_OUTPUT"; fi
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Emulator + agent
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          PERSONA: ${{ matrix.persona }}
+          DEVICE: ${{ matrix.device }}
+          FONT_SCALE: ${{ matrix.font_scale }}
+          THEME: ${{ matrix.theme }}
+          INCREASE_CONTRAST: ${{ matrix.increase_contrast }}
+          COLOR_FILTER: ${{ matrix.color_filter }}
+          NETWORK: ${{ matrix.network }}
+          LOCALE: ${{ matrix.locale }}
+          GEO: ${{ matrix.geo }}
+          APP_ID: ${{ inputs.app_id }}
+          BRIEF: ${{ inputs.brief }}
+          MODEL: ${{ inputs.model }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ steps.profile.outputs.profile }}
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -dns-server 127.0.0.1
+          script: bash scripts/android/run_agent.sh
+      - name: Restore the workflow's own scripts
+        if: always()
+        run: git checkout -- scripts results_public.pem
+      - name: Encrypt results
+        if: always()
+        run: bash scripts/encrypt_results.sh "${{ matrix.persona }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "results-${{ matrix.persona }}", path: results.enc/, retention-days: 14 }

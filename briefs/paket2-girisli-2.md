@@ -14,8 +14,7 @@ and answer the questions with few screenshots. Budget: about 120 actions in all.
 - Z4 "Kartı düzenle" on a posted card: change the text and save. Is there a notice? Then network off
   (`adb shell "svc wifi disable; svc data disable"`), change, save: is there a readable error,
   and is your text still there? Network on again.
-- Z5 The suggestions page ("Öneriler", reached from Ekle or from a card, if you find it): does each
-  action give a notice that you can see? If you do not find it, write DENENEMEDİ.
+- Z5 Out of scope: there is no button that opens an "Öneriler" page. Do not look for it; write "kapsam dışı".
 - Z6 Accept the friend request of the test friend in the inbox, close, open again: is the request still
   there as unread?
 - Z7 Sign out. "Şifremi unuttum" to the end: is there a text that says the password was changed (a

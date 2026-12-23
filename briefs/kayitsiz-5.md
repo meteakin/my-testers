@@ -1,5 +1,11 @@
 # Brief: signed-out screens, short last round (live server, no account)
 
+> **FIRST RULE, before anything else. The app talks to the live server, used by real people.**
+> Never press "Hesabımı oluştur" (last button of sign-up page 3), not even with empty boxes.
+> Never press "Apple ile devam et" or "Google ile devam et". Never send a filled sign-in or password form.
+> These buttons sit close to others: take a fresh screenshot before each tap near them, and never tap
+> where a button was before a scroll. If it happens by mistake: stop, cancel, and write it in the report.
+
 Read AGENT_BRIEF.md, then briefs/kayitsiz.md. Every "Never do this" of kayitsiz.md applies:
 the server is live. Never press the final button that creates the account, never send the
 sign-in or password form with a filled e-mail and password, never use Google or Apple.

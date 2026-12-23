@@ -75,9 +75,19 @@ if MODE == "check":
     need("friend request received", code, bool(data.get("received")))
     need("accept", call("POST", f"/api/user/friend-requests/{data['received'][0]['id']}/respond", {"action": "accept"}, b["token"])[0])
     need("message", call("POST", "/api/user/messages", {"toUsername": a["name"], "body": "Selam"}, b["token"])[0])
+    # invitations of the "live" mode: shown here, never fatal
+    print("INFO experience invitation", call("POST", "/api/user/planned-experiences", {"toUsername": b["name"], "title": "Deneme"}, a["token"])[0], flush=True)
+    print("INFO partner request", call("POST", "/api/user/partner-requests", {"toUsername": b["name"]}, a["token"])[0], flush=True)
     sys.exit(0)
 
 target, asked, greeted = sys.argv[3], False, set()
+# Sent once each. Elif, as soon as she is a friend: two experience invitations and a partner request.
+# Deniz: a friend request of his own, 4 minutes after the start (the server refuses it if they are friends already).
+started = time.time()
+todo = [(1, "/api/user/planned-experiences", {"toUsername": target, "title": "Sahilde yürüyüş"}, "elifarkadas"),
+        (1, "/api/user/planned-experiences", {"toUsername": target, "title": "Müze gezisi"}, "elifarkadas"),
+        (1, "/api/user/partner-requests", {"toUsername": target}, "elifarkadas"),
+        (0, "/api/user/friend-requests", {"toUsername": target}, "")]
 while True:
     time.sleep(20)
     if not asked:
@@ -88,3 +98,9 @@ while True:
         # one hello each, as soon as they are friends (the server refuses it before)
         if u["name"] not in greeted and call("POST", "/api/user/messages", {"toUsername": target, "body": "Selam! Bugün ne yapıyorsun?"}, u["token"], u["ip"])[0] == 200:
             greeted.add(u["name"])
+    left = []
+    for who, path, body, friend in todo:
+        ready = friend in greeted if friend else time.time() - started > 240
+        if not (ready and call("POST", path, body, users[who]["token"], users[who]["ip"])[0] == 200):
+            left.append((who, path, body, friend))
+    todo = left

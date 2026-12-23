@@ -3,10 +3,11 @@
 Read AGENT_BRIEF.md, then briefs/kayitsiz.md. Every "Never do this" of kayitsiz.md applies:
 the server is live. Never press the final button that creates the account, never send a sign-in or
 password form with a filled e-mail and password, never use Google or Apple. ONLY these checks.
+The last button of sign-up page 3 ("Hesabımı oluştur") is never pressed, not even with empty boxes.
 Budget: about 90 actions. Answer from what you saw on a screenshot, never from what you expect.
 
 - X0 Do check X0 of briefs/kayitsiz-6.md first, exactly as written there (20 starts without network,
-  all crash records whole).
+  all crash records whole; if a loop is refused, write the starts one by one without variables).
 - Y1 The buttons that come late: network off, force-stop, open, wait 5 seconds, take a screenshot, network
   on, then a screenshot every 5 seconds until Apple and Google are there. Do "E-postayla hesap
   oluştur" and "Giriş yap" stay in their place (bounds before and after)?  Twice.
@@ -19,9 +20,6 @@ Budget: about 90 actions. Answer from what you saw on a screenshot, never from w
   keyboard come back, with the cursor in the wrong field? On sign-in, "Şifremi unuttum", sign-up 1.
 - Y4 Username, sign-up page 2, keyboard open: `!`, `a!`, `ab`. Is the text of the error visible WITHOUT
   scrolling? Then a valid name: is "Müsait" visible?
-- Y5 Sign-in without network: network off, a made-up e-mail and password, "Giriş yap" (nothing can reach
-  the server, so this one is allowed; check with a screenshot that the network is off). Which
-  text? Any technical words or an address in it? Empty the fields BEFORE the network is on again.
 - Y6 Sign-up 1, 2, 3 and back: buttons and fields in place.
 
 Report: start report.md with a table, one row per check: `Kontrol | TAMAM / SORUN / DENENEMEDİ |

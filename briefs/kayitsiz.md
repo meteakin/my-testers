@@ -26,6 +26,12 @@ The app talks to its live server, used by real people. You must leave no data th
 The rule of AGENT_BRIEF.md about trying until you get through does not apply to the actions
 above. Not creating an account is the expected end of this test, not a finding.
 
+## Known on the iOS simulator, not a finding
+On the first sign-up page the password box can turn yellow with "Automatic Strong Password cover view text" and
+take only the first letter. That is the simulator: on a real iPhone the password can be typed. Do not report it.
+On iPhone, open the eye BEFORE the first letter of the password. If the box is already yellow, opening the
+eye does not help: relaunch the app and open the eye first. Report any other fault of the box as usual.
+
 ## Your goal, as your persona
 1. The first screen: is it clear what the app is for? Is every text readable and complete?
 2. Sign-up: go through each page up to the last one, without submitting it. Try empty

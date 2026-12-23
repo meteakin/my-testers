@@ -7,6 +7,9 @@
 > where a button was before a scroll. If it happens by mistake: stop, cancel, and write it in the report.
 > In this brief "Devam et" is not pressed either: you never leave page 1.
 
+> Closed on 2026-12-23: the yellow box is the simulator's own, a real iPhone does not show it. Use this checklist only
+> to compare versions; here the box IS written down, and the eye is opened only where a row says so.
+
 Read AGENT_BRIEF.md, then briefs/kayitsiz.md. ONLY the check below. Budget: about 110 actions.
 The same check is done on two versions of the app: do every step in the same way, and write what you
 saw, not what you expect.

@@ -3,7 +3,7 @@
 Read AGENT_BRIEF.md, then briefs/kayitsiz.md. Every "Never do this" of kayitsiz.md applies:
 the server is live. Never press the final button that creates the account, never send a
 sign-in or password form, never use Google or Apple. ONLY these checks, nothing else.
-Budget: about 80 actions. Several steps may go in one command.
+Budget: about 90 actions. Several steps may go in one command.
 
 - X1 Cold starts, Android. anna and ravi: 10 rounds. mehmet and grace: 2 rounds.
   Odd rounds start with `adb shell pm clear <package>`, even rounds with
@@ -33,6 +33,13 @@ Budget: about 80 actions. Several steps may go in one command.
 - X2 In rounds 1, 2, 5 and 6 (all rounds, if you have only 2): fill page 1 with made-up valid
   data, go to page 2, write the same things on arrival, then back to page 1, the same again.
 - X3 One time: up to page 3 and its last button, without pressing it. Is it reachable, whole?
+- X5 anna and ravi, AFTER the other checks: the largest text on a phone with the three navigation keys.
+  `adb shell settings put system font_scale 2.0`, force-stop, open. On sign-up 1, 2, 3, on sign-in and on
+  "Şifremi unuttum": scroll to the end. Does the main button end ABOVE the navigation keys, whole? With
+  the keyboard open and closed: is there an odd empty strip? grace: the same pages, no setting to change.
+- X6 mehmet: sign-in, "Şifremi unuttum", sign-up 1 to 3 at normal text size: the button stays in its place
+  below, nothing covered, going back keeps the fields. Empty form on each of the first three: can you
+  read what is missing with the keyboard open?
 - X4 iPhone: open the app from closed 3 times (`gesture.sh relaunch`). Each time page 1: is the main
   button fixed, or does it move with the page? Can you reach all of it? Once, go through pages 1,
   2, 3 to the last button and back to 1. With everything empty, press "Devam et" on page 1: can

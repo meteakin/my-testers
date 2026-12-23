@@ -6,7 +6,7 @@
 > These buttons sit close to others: take a fresh screenshot before each tap near them, and never tap
 > where a button was before a scroll. If it happens by mistake: stop, cancel, and write it in the report.
 
-Read AGENT_BRIEF.md, then briefs/kayitsiz.md. ONLY the check below. Budget: about 50 actions.
+Read AGENT_BRIEF.md, then briefs/kayitsiz.md. ONLY the check below. On the welcome screen press NO button at all: only open, look and scroll. Budget: about 50 actions.
 Answer from what you saw on a screenshot, never from what you expect.
 
 - K0 Write down the screen in dp (`adb shell wm size`, `adb shell wm density`) and the kind of
@@ -18,6 +18,9 @@ Answer from what you saw on a screenshot, never from what you expect.
   Then scroll to the end, screenshot: are both whole and above the navigation keys?
   Two rounds for each text size.
 - K2 At each text size: is there a sign that the page goes on below (a part of a button, a cut line)?
+- K3 If a button is not whole and above the navigation keys at first sight: how many dp are missing? (the end
+  of the button after the scroll, plus the distance scrolled, minus the top of the navigation keys; dp = px * 160 / density)
+- Order: 1.0 (two rounds), 1.3 (two rounds), then 2.0 if the budget allows.
 - Put the text size back to what it was at the start.
 
 Report: start report.md with a table, one row per text size and round: `Yazı | Tur | Apple ve Google var mı |

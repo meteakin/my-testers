@@ -22,6 +22,10 @@ and answer the questions with few screenshots. Budget: about 120 actions in all.
   Any technical words? With network: name and things there.
 - Z8 A ticket that is not started: is the whole title readable? The page after posting a card: does the
   stamp cover the title, is every sentence whole?
+- Z9 At text size 2.0 (`adb shell settings put system font_scale 2.0`, put it back after): in Keşfet, on a
+  suggestion, open "Bana göre değil": does the sheet fit, is its last button whole and above the navigation keys,
+  does it scroll?  Post a card with a title of two lines: does the POSTALANDI stamp touch the title, is
+  its word in one piece? On the back of the card: does the day in the round postmark stay inside the ring?
 - Any crash: save `adb logcat -b crash -d`, `adb logcat -b all -d` and `adb shell dumpsys dropbox --print
   SYSTEM_TOMBSTONE` whole into files in results/<persona>/ BEFORE the next screenshot.
 
